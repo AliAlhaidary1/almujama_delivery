@@ -1231,11 +1231,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     order: overlayOrder,
                     onAccept: () async {
                       final id = '${raw['id']}';
-                      app.dismissIncomingOrder();
                       if (isAssignment) {
                         final res = await app.api.acceptAssignment(id);
                         if (!context.mounted) return;
                         if (!res.ok) {
+                          // Keep the assignment unseen so the next poll can
+                          // re-present it - a failed accept must not silently
+                          // hide the incoming order.
                           toast(
                             context,
                             res.message.isEmpty
@@ -1245,6 +1247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           return;
                         }
                       }
+                      app.dismissIncomingOrder();
                       if (!context.mounted) return;
                       // بعد القبول → افتح تفاصيل المهمة مباشرة (نمط MyOrder.vue).
                       // المرتجعات يعيد CollectionOrderScreen توجيهها إلى صفحة المرتجع.
