@@ -1529,6 +1529,20 @@ Future<void> openMapsNavigation(String address) async {
   await launchUrl(uri, mode: LaunchMode.externalApplication);
 }
 
+/// Opens Google Maps navigation to exact coordinates.
+/// Returns false when coords are missing/invalid so callers can fall back
+/// to [openMapsNavigation] with the address text.
+Future<bool> openMapsNavigationCoords(dynamic lat, dynamic lng) async {
+  final la = lat is num ? lat.toDouble() : double.tryParse('$lat');
+  final ln = lng is num ? lng.toDouble() : double.tryParse('$lng');
+  if (la == null || ln == null || la == 0 || ln == 0) return false;
+  final uri = Uri.parse(
+    'https://www.google.com/maps/dir/?api=1&destination=$la,$ln&travelmode=driving',
+  );
+  await launchUrl(uri, mode: LaunchMode.externalApplication);
+  return true;
+}
+
 /// Determine timeline step index from modern AssignmentStatus (DispatchService)
 int timelineIndexFromAssignmentStatus(String status, List<String> steps) {
   final s = status.toLowerCase().trim();

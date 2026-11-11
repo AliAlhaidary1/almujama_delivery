@@ -34,8 +34,8 @@ class _BootstrapState extends State<Bootstrap> {
   @override
   void initState() {
     super.initState();
-    // مدة الأنيميشن المبسط (1400ms) — سريع بدون انتظار زائد
-    final splashMin = Future<void>.delayed(const Duration(milliseconds: 1400));
+    // مدة الأنيميشن المبسط (700ms) — سريعة بدون انتظار زائد
+    final splashMin = Future<void>.delayed(const Duration(milliseconds: 700));
     Future.wait([
       // حد أقصى للإقلاع حتى لا تعلق شاشة البداية عند تعذر الشبكة.
       app

@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/app_controller.dart';
 import '../core/json_util.dart';
 import '../theme/app_colors.dart';
+import '../widgets/branded_skeleton.dart';
 import '../widgets/common.dart';
 import '../widgets/driver_ui.dart';
 
@@ -111,6 +112,15 @@ class _AkhOrdersScreenState extends State<AkhOrdersScreen> {
             'مهام أخدمني',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
+          const SizedBox(height: 8),
+          Text(
+            'طلبات شراء وتوصيل مسندة إليك من الإدارة.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.greyText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
@@ -130,32 +140,53 @@ class _AkhOrdersScreenState extends State<AkhOrdersScreen> {
           ),
           const SizedBox(height: 12),
           if (loading)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ),
-            )
+            BrandedSkeletonList(brand: app.brand, count: 3)
           else if (error != null)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.05),
+                color: AppColors.error.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.error.withValues(alpha: 0.25),
+                ),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 20,
+                        color: AppColors.error,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          error!,
+                          textAlign: TextAlign.start,
+                          style: TextStyle(
+                            color: AppColors.error,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  OutlinedButton.icon(
-                    onPressed: load,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('إعادة المحاولة'),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: load,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('إعادة المحاولة'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: BorderSide(color: AppColors.error),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -168,7 +199,35 @@ class _AkhOrdersScreenState extends State<AkhOrdersScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.greyBorder),
               ),
-              child: const Center(child: Text('لا توجد مهام مسندة إليك.')),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.inbox_outlined,
+                    size: 48,
+                    color: AppColors.greyText,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'لا توجد مهام مسندة إليك.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'ستظهر هنا المهام عند إسنادها لك من الإدارة.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.greyText,
+                    ),
+                  ),
+                ],
+              ),
             )
           else
             ...orders.map((o) {

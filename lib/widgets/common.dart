@@ -36,9 +36,20 @@ String formatMoney(dynamic value, {String? currency, int decimals = 2}) {
 
 String formatCount(dynamic value) {
   final raw = '$value'.replaceAll(',', '').trim();
+  if (value == null) return '0';
   final number = value is num ? value.toDouble() : double.tryParse(raw);
-  if (number == null || !number.isFinite) return value == null ? '0' : '$value';
+  if (number == null || !number.isFinite) return '$value';
   return formatAmount(number, decimals: 0);
+}
+
+/// إخفاء الجوال للعرض (أول رقمين + نجوم + آخر 3) — مطابق لـ mobileMask في الويب.
+String maskMobile(String? value) {
+  final v = (value ?? '').trim();
+  if (v.isEmpty || v.length <= 5) return v;
+  final first = v.substring(0, 2);
+  final last = v.substring(v.length - 3);
+  final center = '*' * (v.length - 5);
+  return '$first$center$last';
 }
 
 String formatDate(dynamic value) {

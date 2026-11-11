@@ -42,12 +42,6 @@ GoRouter buildRouter() {
       ),
       GoRoute(path: '/cash', builder: (_, __) => const CashScreen()),
       GoRoute(path: '/claim', builder: (_, __) => const ClaimOrdersScreen()),
-      // مهام أخدمني — مقابل /delivery_boy/akhdimni (AkhdimniOrders.vue + AkhdimniPurchase.vue)
-      GoRoute(path: '/akhdimni', builder: (_, __) => const AkhOrdersScreen()),
-      GoRoute(
-        path: '/akhdimni/:id',
-        builder: (_, s) => AkhOrderDetailScreen(id: s.pathParameters['id']!),
-      ),
       GoRoute(path: '/funds', builder: (_, __) => const FundsScreen()),
       GoRoute(
         path: '/withdrawals',
@@ -67,6 +61,13 @@ GoRouter buildRouter() {
         routes: [
           GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
           GoRoute(path: '/orders', builder: (_, __) => const VueOrdersScreen()),
+          // مهام أخدمني — تُعرض داخل القالب الرئيسي (الرأس + شريط navigation السفلي)
+          // ताकि لا تظهر شاشة سوداء عند opening من صفحة طلباتي.
+          GoRoute(path: '/akhdimni', builder: (_, __) => const AkhOrdersScreen()),
+          GoRoute(
+            path: '/akhdimni/:id',
+            builder: (_, s) => AkhOrderDetailScreen(id: s.pathParameters['id']!),
+          ),
           GoRoute(path: '/account', builder: (_, __) => const AccountScreen()),
           GoRoute(path: '/wallet', builder: (_, __) => const WalletScreen()),
         ],
@@ -82,7 +83,8 @@ class DeliveryShell extends StatelessWidget {
 
   int get index {
     // مطابقة TheContainerDeliveryBoy.vue: الرئيسية / طلباتي / محفظتي / حسابي
-    if (location.startsWith('/orders')) return 1;
+    if (location.startsWith('/orders') || location.startsWith('/akhdimni'))
+      return 1;
     if (location.startsWith('/wallet')) return 2;
     if (location.startsWith('/account')) return 3;
     return 0;

@@ -15,7 +15,7 @@ class BrandConfig {
 
   static const defaults = BrandConfig(
     version: 1,
-    identity: {'name_ar': 'سريع MART - توصيل', 'name_en': 'SAREE MART - Delivery'},
+    identity: {'name_ar': 'سريع مارت - توصيل', 'name_en': 'Sarea Mart - Delivery'},
     colors: {
       'primary': '#0A2540',
       'accent': '#FF6B00',
@@ -35,12 +35,12 @@ class BrandConfig {
     final identity = Map<String, String>.from(base.identity);
     final id = json['identity'];
     if (id is Map) id.forEach((k, v) => identity['$k'] = '$v');
-    // توصيل: إجبار لاحقة "- توصيل" حتى لو الـ Backend رجع "سريع MART" فقط — مثل فصل البائع
-    if (identity['name_ar'] == 'سريع MART') {
-      identity['name_ar'] = 'سريع MART - توصيل';
+    // توصيل: أضف وصف التطبيق مع إبقاء اسم المنصة المعتمد كما هو.
+    if (identity['name_ar'] == 'سريع مارت') {
+      identity['name_ar'] = 'سريع مارت - توصيل';
     }
-    if (identity['name_en'] == 'SAREE MART') {
-      identity['name_en'] = 'SAREE MART - Delivery';
+    if (identity['name_en'] == 'Sarea Mart') {
+      identity['name_en'] = 'Sarea Mart - Delivery';
     }
 
     final colors = Map<String, String>.from(base.colors);
@@ -86,12 +86,12 @@ class BrandConfig {
 
   String get nameAr {
     final raw = (identity['name_ar'] ?? '').trim();
-    return raw.isEmpty ? 'سريع MART - توصيل' : raw;
+    return raw.isEmpty ? 'سريع مارت - توصيل' : raw;
   }
 
   String get nameEn {
     final raw = (identity['name_en'] ?? '').trim();
-    return raw.isEmpty ? 'SAREE MART - Delivery' : raw;
+    return raw.isEmpty ? 'Sarea Mart - Delivery' : raw;
   }
 
   /// الاسم الأساسي بدون لاحقة "توصيل" (للاستخدام في الهيدر والسبلاش).

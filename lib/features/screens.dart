@@ -65,7 +65,7 @@ class AuthNavyHeader extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Text(
-                              'SAREE MART',
+                              'Sarea Mart',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
@@ -1246,10 +1246,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         }
                       }
                       if (!context.mounted) return;
-                      // بعد القبول → تفاصيل المهمة/التحصيل حسب النوع
-                      context.push(
-                        isAssignment ? '/assignment/$id' : '/order/$id',
-                      );
+                      // بعد القبول → افتح تفاصيل المهمة مباشرة (نمط MyOrder.vue).
+                      // المرتجعات يعيد CollectionOrderScreen توجيهها إلى صفحة المرتجع.
+                      context.push('/order/$id');
                     },
                     onDecline: app.dismissIncomingOrder,
                   );
@@ -4725,13 +4724,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   bool loading = true;
 
   static const _privacyFallback =
-      'تنطبق سياسة الخصوصية هذه على تطبيق سريع MART - مندوب التوصيل في اليمن. نجمع بيانات الحساب اللازمة للعمل: الاسم، رقم الجوال، البريد إن وُجد، العنوان والمدينة، الطلبات المسندة، التحصيل النقدي، التحويلات وطلبات السحب.\n\n'
+      'تنطبق سياسة الخصوصية هذه على تطبيق سريع مارت - مندوب التوصيل في اليمن. نجمع بيانات الحساب اللازمة للعمل: الاسم، رقم الجوال، البريد إن وُجد، العنوان والمدينة، الطلبات المسندة، التحصيل النقدي، التحويلات وطلبات السحب.\n\n'
       'الصور: يمكنك اختيار صورة رخصة القيادة أو الهوية من المعرض لتحديث ملفك. لا نصل إلى المعرض إلا عند اختيارك ذلك.\n\n'
       'لا نبيع بياناتك لمعلنين. قد تظهر بيانات لازمة لتنفيذ التوصيل داخل المنصة. يمكنك حذف الحساب من: حسابي ثم حذف الحساب.\n\n'
       'الخدمة مخصصة لمن يبلغ 18 عاماً فأكثر لأن التوصيل عمل ميداني. آخر تحديث: 15 أغسطس 2026.';
 
   static const _termsFallback =
-      'باستخدام تطبيق سريع MART - مندوب التوصيل فإنك توافق على هذه الشروط. الحساب يُنشأ من الإدارة فقط.\n\n'
+      'باستخدام تطبيق سريع مارت - مندوب التوصيل فإنك توافق على هذه الشروط. الحساب يُنشأ من الإدارة فقط.\n\n'
       'أنت مسؤول عن التعامل مع الطلبات المسندة، تحديث الحالة بدقة، وتسليم التحصيل النقدي حسب تعليمات الإدارة.\n\n'
       'يُمنع إساءة استخدام بيانات العملاء أو مشاركة تفاصيل الطلب خارج العمل. يحق للإدارة إيقاف الحساب عند المخالفة.\n\n'
       'يمكنك حذف حسابك من داخل التطبيق: حسابي ثم حذف الحساب. آخر تحديث: 15 أغسطس 2026.';
@@ -5460,17 +5459,20 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                   labeledField(address, 'العنوان', maxLines: 2),
                   // Duty / استقبال العمل — ضروري للجوال (polling)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('استقبال الطلبات'),
-                    subtitle: Text(
-                      app.isOnline
-                          ? 'متصل — تستقبل المهام الجديدة'
-                          : 'متوقف — لن تصلك مهام جديدة',
-                      style: const TextStyle(fontSize: 12),
+                  ListenableBuilder(
+                    listenable: app,
+                    builder: (context, _) => SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('استقبال الطلبات'),
+                      subtitle: Text(
+                        app.isOnline
+                            ? 'متصل — تستقبل المهام الجديدة'
+                            : 'متوقف — لن تصلك مهام جديدة',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: app.isOnline,
+                      onChanged: (v) async => await app.setOnline(v),
                     ),
-                    value: app.isOnline,
-                    onChanged: (v) => app.setOnline(v),
                   ),
                   const SizedBox(height: 8),
                   SizedBox(
@@ -5774,21 +5776,35 @@ class _ClaimOrdersScreenState extends State<ClaimOrdersScreen> {
     }
   }
 
-  Future<void> _claim(dynamic id) async {
+  Future<void> _claim(Map<String, dynamic> g) async {
+    final id = g['id'];
     if (claimingId != null) return;
     setState(() => claimingId = id);
     final res = await app.api.claimAvailableOrder(id);
     if (!mounted) return;
     setState(() => claimingId = null);
-    toast(
-      context,
-      res.ok
-          ? 'تم الالتقاط بنجاح'
-          : (res.message.isEmpty ? 'تعذر التقاط الطلب' : res.message),
-    );
     if (res.ok) {
+      toast(context, 'تم الالتقاط بنجاح');
       await app.refreshWorkload();
+      // افتح تفاصيل المهمة مباشرة بدل ما ترجع تتصفح القائمة (MyOrder.vue)
+      final rawId = '$id';
+      final isAkh =
+          J.str(g['source']) == 'akhdimni' || rawId.startsWith('akhdimni_');
+      if (isAkh) {
+        final akhId = J.str(g['akhdimni_order_id']).isNotEmpty
+            ? J.str(g['akhdimni_order_id'])
+            : rawId.replaceFirst('akhdimni_', '');
+        await context.push('/akhdimni/$akhId');
+      } else {
+        await context.push('/order/${res.dataMap['id'] ?? id}');
+      }
+      if (!mounted) return;
       _load();
+    } else {
+      toast(
+        context,
+        res.message.isEmpty ? 'تعذر التقاط الطلب' : res.message,
+      );
     }
   }
 
@@ -5870,13 +5886,18 @@ class _ClaimOrdersScreenState extends State<ClaimOrdersScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                'مجموعة #${g['public_id'] ?? g['id']}',
+                                J.str(g['source']) == 'akhdimni'
+                                    ? 'أخدمني ${J.str(g['public_id']).isNotEmpty ? g['public_id'] : ''}'
+                                    : 'مجموعة #${g['public_id'] ?? g['id']}',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
-                            if (score != null) Chip(label: Text('نقاط $score')),
+                            if (J.str(g['source']) == 'akhdimni')
+                              const SizedBox.shrink()
+                            else if (score != null)
+                              Chip(label: Text('نقاط $score')),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -5895,7 +5916,7 @@ class _ClaimOrdersScreenState extends State<ClaimOrdersScreen> {
                           alignment: AlignmentDirectional.centerEnd,
                           child: FilledButton(
                             onPressed: canNow && claimingId == null
-                                ? () => _claim(g['id'])
+                                ? () => _claim(g)
                                 : null,
                             child: claimingId == g['id']
                                 ? const BusySpinner(color: Colors.white)
@@ -5973,8 +5994,12 @@ class _VueOrdersScreenState extends State<VueOrdersScreen> {
         orders = list
             .map(
               (g) => {
-                'key': 'g${g['id']}',
+                'key': J.str(g['source']) == 'akhdimni'
+                    ? 'akhdimni_${J.str(g['akhdimni_order_id']).isNotEmpty ? g['akhdimni_order_id'] : g['id']}'
+                    : 'g${g['id']}',
                 'group_id': g['id'],
+                'source': J.str(g['source'], 'checkout_group'),
+                'akhdimni_order_id': g['akhdimni_order_id'],
                 'customer': J.str(g['user_name'], 'عميل'),
                 'area': J.str(g['address']),
                 'seller_count': J.str(
@@ -6024,6 +6049,21 @@ class _VueOrdersScreenState extends State<VueOrdersScreen> {
     setState(() => claiming = null);
     if (res.ok) {
       toast(context, 'تم استلام الطلب');
+      // لا تجبر المستخدم يرجع لقائمة "الجديدة" ثم يفتح الطلب بنفسه —
+      // افتح تفاصيل المهمة مباشرة بعد الاستلام (يطابق سلوك MyOrder.vue).
+      final rawId = '${o['group_id']}';
+      final isAkh =
+          J.str(o['source']) == 'akhdimni' || rawId.startsWith('akhdimni_');
+      if (isAkh) {
+        final akhId = J.str(o['akhdimni_order_id']).isNotEmpty
+            ? J.str(o['akhdimni_order_id'])
+            : rawId.replaceFirst('akhdimni_', '');
+        await context.push('/akhdimni/$akhId');
+      } else {
+        final id = res.dataMap['id'] ?? o['group_id'];
+        await context.push('/order/$id');
+      }
+      if (!mounted) return;
       setState(() => tab = 'new');
       getOrders();
     } else {
@@ -6156,52 +6196,99 @@ class _VueOrdersScreenState extends State<VueOrdersScreen> {
           ),
           const SizedBox(height: 12),
           if (isLoading)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ),
-            )
+            BrandedSkeletonList(brand: app.brand, count: 3)
           else if (error != null)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.05),
+                color: AppColors.error.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.error.withValues(alpha: 0.25),
+                ),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 20,
+                        color: AppColors.error,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          error!,
+                          textAlign: TextAlign.start,
+                          style: TextStyle(
+                            color: AppColors.error,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  OutlinedButton.icon(
-                    onPressed: getOrders,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('إعادة المحاولة'),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: getOrders,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('إعادة المحاولة'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: BorderSide(color: AppColors.error),
+                      ),
+                    ),
                   ),
                 ],
               ),
             )
           else if (orders.isEmpty)
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: AppColors.white,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.greyBorder),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('لا توجد طلبات هنا.'),
-                  if (tab == 'available')
+                  const Icon(
+                    Icons.inbox_outlined,
+                    size: 48,
+                    color: AppColors.greyText,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'لا توجد طلبات هنا.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  if (tab == 'available') ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'الطلبات المتاحة للاستلام ستظهر هنا عند تفعيلها من الإدارة.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.greyText,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     TextButton(
                       onPressed: getOrders,
                       child: const Text('تحديث'),
                     ),
+                  ],
                 ],
               ),
             )
@@ -6271,7 +6358,9 @@ class _VueOrdersScreenState extends State<VueOrdersScreen> {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      'أخدمني — ${J.str(o['status_label'])}',
+                                      J.str(o['status_label']).isNotEmpty
+                                          ? 'أخدمني — ${J.str(o['status_label'])}'
+                                          : 'أخدمني',
                                       style: const TextStyle(fontSize: 11),
                                     ),
                                   ),
@@ -7475,6 +7564,52 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
       J.map(detail['settlement_preview']);
   Map<String, dynamic> get courierMoney => J.map(detail['courier_money']);
 
+  /// صف تسمية + قيمة — يحاكي جدول بيانات المتجر في MyOrder.vue.
+  Widget _infoRow(String label, Widget child) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.greyText,
+              ),
+            ),
+          ),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+
+  Widget _stateChip(String text, Color bg, {Color? fg}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          color: fg ?? Colors.white,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMapFor(dynamic lat, dynamic lng, String address) async {
+    final ok = await openMapsNavigationCoords(lat, lng);
+    if (!ok) await openMapsNavigation(address);
+  }
+
   double sellerQty(Map<String, dynamic> s) {
     double n = 0;
     for (final it in J.maps(s['items'])) {
@@ -7499,6 +7634,24 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
       }
     }
     return out;
+  }
+
+  int get totalItems => allItems.length;
+
+  double get allItemsQty {
+    double n = 0;
+    for (final it in allItems) {
+      n += J.d(it['quantity']);
+    }
+    return n;
+  }
+
+  double get allItemsAmount {
+    double n = 0;
+    for (final it in allItems) {
+      n += J.d(it['sub_total']);
+    }
+    return n;
   }
 
   Future<void> load([void Function()? cb]) async {
@@ -8038,7 +8191,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        appBar: AppBar(title: Text('تفاصيل الطلب ${widget.id}')),
+        appBar: AppBar(title: Text('تفاصيل المهمة #${widget.id}')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -8070,7 +8223,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
               : 'مطلوب تحصيل: $payMethod')
         : 'مدفوع';
     return Scaffold(
-      appBar: AppBar(title: Text('تفاصيل الطلب $orderNo')),
+      appBar: AppBar(title: Text('تفاصيل المهمة $orderNo')),
       body: RefreshIndicator(
         color: AppColors.orange,
         onRefresh: () => load(),
@@ -8138,7 +8291,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                         if (canAccept)
                           FilledButton(
                             onPressed: busy ? null : accept,
-                            child: const Text('استلام الطلب'),
+                            child: const Text('قبول المهمة'),
                           )
                         else if (canPickup)
                           FilledButton(
@@ -8205,8 +8358,26 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                     Text('رقم الطلب: $orderNo'),
                     Text('الحالة: $statusLabel'),
                     Text('العميل: ${J.str(customerObj['name'], '-')}'),
-                    Text(
-                      'جوال العميل: ${customerMobile.isEmpty ? '-' : customerMobile}',
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        const Text('جوال العميل:'),
+                        Text(
+                          customerMobile.isEmpty
+                              ? '-'
+                              : maskMobile(customerMobile),
+                        ),
+                        if (customerMobile.isNotEmpty)
+                          IconButton(
+                            tooltip: 'نسخ الرقم',
+                            icon: const Icon(Icons.copy, size: 16),
+                            constraints: const BoxConstraints(),
+                            padding: EdgeInsets.zero,
+                            onPressed: () =>
+                                copyText(context, customerMobile),
+                          ),
+                      ],
                     ),
                     Text('عنوان العميل: ${J.str(customerObj['address'], '-')}'),
                     if (J.str(customerObj['delivery_time']).isNotEmpty)
@@ -8229,11 +8400,16 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                         onCopy: () => copyText(context, customerMobile),
                       ),
                     ],
-                    if (J.str(customerObj['address']).isNotEmpty) ...[
+                    if (J.str(customerObj['address']).isNotEmpty ||
+                        (J.d(customerObj['latitude']) != 0 &&
+                            J.d(customerObj['longitude']) != 0)) ...[
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
-                        onPressed: () =>
-                            openMapsNavigation(J.str(customerObj['address'])),
+                        onPressed: () => _openMapFor(
+                          customerObj['latitude'],
+                          customerObj['longitude'],
+                          J.str(customerObj['address']),
+                        ),
                         icon: const Icon(Icons.map_outlined, size: 18),
                         label: const Text('الاتجاهات إلى العميل'),
                       ),
@@ -8394,21 +8570,96 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                       'كل الأصناف (${allItems.length} صنف • ${sellersList.length} متاجر)',
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    ...allItems.asMap().entries.map(
-                      (e) => ListTile(
-                        dense: true,
-                        leading: Text('${e.key + 1}'),
-                        title: Text(J.str(e.value['product_name'])),
-                        subtitle: Text(
-                          '${J.str(e.value['store_name'])}${J.str(e.value['variant_name']).isNotEmpty ? ' • ${e.value['variant_name']}' : ''}',
-                          style: const TextStyle(fontSize: 11),
+                    if (allItems.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(
+                          child: Text(
+                            'لا توجد أصناف.',
+                            style: TextStyle(color: AppColors.greyText),
+                          ),
                         ),
-                        trailing: Text(
-                          '× ${e.value['quantity']} • ${formatMoney(e.value['sub_total'])}',
-                          style: const TextStyle(fontSize: 12),
+                      )
+                    else
+                      Table(
+                        border: TableBorder.all(
+                          color: AppColors.greyBorder,
+                          width: 1,
                         ),
+                        columnWidths: const {
+                          0: FixedColumnWidth(34),
+                          1: FlexColumnWidth(3),
+                          2: FlexColumnWidth(2),
+                          3: FixedColumnWidth(56),
+                          4: FixedColumnWidth(88),
+                        },
+                        children: [
+                          TableRow(
+                            decoration: BoxDecoration(
+                              color: AppColors.greyBg,
+                            ),
+                            children: const [
+                              _TableHeaderCell('#', center: true),
+                              _TableHeaderCell('المنتج'),
+                              _TableHeaderCell('المتجر'),
+                              _TableHeaderCell('الكمية', center: true),
+                              _TableHeaderCell('القيمة', center: true),
+                            ],
+                          ),
+                          ...allItems.asMap().entries.map(
+                            (e) => TableRow(
+                              children: [
+                                _TableCell(
+                                  '${e.key + 1}',
+                                  center: true,
+                                  muted: true,
+                                ),
+                                _TableCell(
+                                  '${J.str(e.value['product_name'])}'
+                                  '${J.str(e.value['variant_name']).isNotEmpty ? '\n${e.value['variant_name']}' : ''}',
+                                ),
+                                _TableCell(
+                                  J.str(e.value['store_name']),
+                                  small: true,
+                                ),
+                                _TableCell(
+                                  '× ${e.value['quantity']}',
+                                  center: true,
+                                  bold: true,
+                                ),
+                                _TableCell(
+                                  formatMoney(e.value['sub_total']),
+                                  center: true,
+                                  bold: true,
+                                ),
+                              ],
+                            ),
+                          ),
+                          TableRow(
+                            decoration: BoxDecoration(
+                              color: AppColors.orange.withValues(alpha: 0.08),
+                            ),
+                            children: [
+                              const _TableCell(''),
+                              _TableCell(
+                                'الإجمالي ($totalItems صنف)',
+                                bold: true,
+                              ),
+                              const _TableCell(''),
+                              _TableCell(
+                                '× ${allItemsQty.toStringAsFixed(0)}',
+                                center: true,
+                                bold: true,
+                              ),
+                              _TableCell(
+                                formatMoney(allItemsAmount),
+                                center: true,
+                                bold: true,
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -8420,12 +8671,39 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'الاستلام من المتاجر',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'الاستلام من المتاجر',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        if (checklist != null)
+                          Text(
+                            '${checklist!['sellers_recorded']}/${checklist!['sellers_total']} تم التسجيل',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.greyText,
+                            ),
+                          ),
+                      ],
                     ),
                     ...sellersList.map(
-                      (s) => Card(
+                      (s) {
+                        final payState = J.str(s['pay_method']);
+                        final isCash = payState == 'cash';
+                        final paidFrom = J.str(s['paid_from']);
+                        final diff = s['cash_difference'];
+                        final diffVal = diff is num
+                            ? diff.toDouble()
+                            : double.tryParse('${diff ?? ''}');
+                        final share = J.d(s['delivery_share']);
+                        final sLat = J.d(s['latitude']);
+                        final sLng = J.d(s['longitude']);
+                        final hasSellerLocation = sLat != 0 && sLng != 0;
+                        final sMobile = J.str(s['mobile']);
+                        return Card(
                         margin: const EdgeInsets.only(top: 8),
                         child: Padding(
                           padding: const EdgeInsets.all(10),
@@ -8438,19 +8716,131 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              Text(
-                                'المستحق للتاجر (منتجات فقط): ${formatMoney(s['expected_amount'])}',
-                                style: const TextStyle(fontSize: 12),
+                              const SizedBox(height: 4),
+                              // --- badges مثل card-header في MyOrder.vue
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  _stateChip(
+                                    'المستحق (منتجات): ${formatMoney(s['expected_amount'])}',
+                                    AppColors.greyBg,
+                                    fg: AppColors.navy,
+                                  ),
+                                  if (share > 0)
+                                    _stateChip(
+                                      'التوصيل ${formatMoney(s['delivery_share'])} للمنصة',
+                                      AppColors.greyBg,
+                                      fg: AppColors.navy,
+                                    ),
+                                  if (payState.isEmpty)
+                                    _stateChip(
+                                      'لم يتم التسجيل',
+                                      Colors.orange.shade700,
+                                    )
+                                  else if (isCash) ...[
+                                    _stateChip(
+                                      'دفعت: ${formatMoney(s['cash_handed'])}',
+                                      AppColors.success,
+                                    ),
+                                    if (paidFrom == 'float')
+                                      _stateChip('من عهدتك', Colors.blue.shade700)
+                                    else if (paidFrom == 'self')
+                                      _stateChip(
+                                        'ذمة لك على المنصة',
+                                        Colors.blue.shade700,
+                                      ),
+                                    if (diffVal != null && diffVal != 0)
+                                      _stateChip(
+                                        'الفرق: ${formatAmount(diffVal)}',
+                                        Colors.orange.shade700,
+                                      ),
+                                  ] else
+                                    _stateChip(
+                                      'لم يدفع — على المنصة',
+                                      AppColors.greyText,
+                                    ),
+                                ],
                               ),
-                              if (J.str(s['mobile']).isNotEmpty)
-                                Text(
-                                  'جوال المتجر: ${s['mobile']}',
-                                  style: const TextStyle(fontSize: 12),
+                              const Divider(height: 16),
+                              // --- صفوف بيانات المتجر مثل جدول MyOrder.vue
+                              if (J.str(s['seller_name']).isNotEmpty)
+                                _infoRow(
+                                  'التاجر',
+                                  Text(
+                                    J.str(s['seller_name']),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              if (sMobile.isNotEmpty)
+                                _infoRow(
+                                  'جوال المتجر',
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        maskMobile(sMobile),
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'نسخ الرقم',
+                                        icon: const Icon(Icons.copy, size: 16),
+                                        constraints: const BoxConstraints(),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
+                                        onPressed: () =>
+                                            copyText(context, sMobile),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               if (J.str(s['address']).isNotEmpty)
-                                Text(
-                                  'عنوان المتجر: ${s['address']}',
-                                  style: const TextStyle(fontSize: 12),
+                                _infoRow(
+                                  'عنوان المتجر',
+                                  SelectableText(
+                                    J.str(s['address']),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              if (hasSellerLocation)
+                                _infoRow(
+                                  'موقع المتجر',
+                                  OutlinedButton.icon(
+                                    onPressed: () => _openMapFor(
+                                      sLat,
+                                      sLng,
+                                      J.str(s['address']),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.map_outlined,
+                                      size: 16,
+                                    ),
+                                    label: const Text(
+                                      'افتح الموقع على خرائط جوجل',
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.orange,
+                                      side: BorderSide(
+                                        color: AppColors.orange,
+                                      ),
+                                      minimumSize: const Size(0, 36),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              if (J.str(s['seller_name']).isEmpty &&
+                                  sMobile.isEmpty &&
+                                  J.str(s['address']).isEmpty &&
+                                  !hasSellerLocation)
+                                const Text(
+                                  'لا توجد بيانات تواصل للمتجر',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.greyText,
+                                  ),
                                 ),
                               Text(
                                 'الأصناف: ${J.maps(s['items']).length} • الكمية × ${sellerQty(s).toStringAsFixed(0)} • ${formatMoney(sellerAmount(s))}',
@@ -8484,37 +8874,27 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                                   ],
                                 ),
                               const SizedBox(height: 6),
-                              if (s['pay_method'] == null ||
-                                  '${s['pay_method']}'.isEmpty)
+                              if (payState.isEmpty)
                                 FilledButton(
                                   onPressed: busy
                                       ? null
                                       : () => openSellerDialog(s),
                                   child: const Text(
-                                    'استلام من هذا التاجر وتسجيل الدفع',
+                                    'تسجيل الدفع لهذا التاجر',
                                   ),
                                 )
                               else
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        s['pay_method'] == 'cash'
-                                            ? 'دفعت: ${formatMoney(s['cash_handed'])} (${s['paid_from'] == 'float' ? 'من العهدة' : 'من جيبك — ذمة لك'})'
-                                            : 'لم تدفع — على المنصة',
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                    TextButton(
-                                      onPressed: () => openSellerDialog(s),
-                                      child: const Text('تعديل'),
-                                    ),
-                                  ],
+                                OutlinedButton.icon(
+                                  onPressed: () => openSellerDialog(s),
+                                  icon: const Icon(Icons.edit_outlined,
+                                      size: 16),
+                                  label: const Text('تعديل التسجيل'),
                                 ),
                             ],
                           ),
                         ),
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -8528,22 +8908,39 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'عنوان العميل وموقعه',
+                      'موقع العميل',
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    Text(J.str(customerObj['address'], '-')),
+                    const SizedBox(height: 4),
+                    Text(
+                      'العميل: ${J.str(customerObj['name'], '-')}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    Text(
+                      J.str(customerObj['address'], '-'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     const SizedBox(height: 8),
                     if (!isPickupPhase &&
-                        J.str(customerObj['latitude']).isNotEmpty)
+                        (J.d(customerObj['latitude']) != 0 ||
+                            J.str(customerObj['address']).isNotEmpty))
                       OutlinedButton.icon(
-                        onPressed: () =>
-                            openMapsNavigation(J.str(customerObj['address'])),
+                        onPressed: () => _openMapFor(
+                          customerObj['latitude'],
+                          customerObj['longitude'],
+                          J.str(customerObj['address']),
+                        ),
                         icon: const Icon(Icons.map_outlined),
-                        label: const Text('الاتجاهات داخل الموقع'),
+                        label: const Text('افتح موقع العميل على خرائط جوجل'),
+                      )
+                    else if (isPickupPhase)
+                      const Text(
+                        'خريطة العميل تظهر بعد استلام الأصناف من المتاجر.',
+                        style: TextStyle(fontSize: 11),
                       )
                     else
                       const Text(
-                        'الخريطة التفصيلية للعميل ستظهر هنا بعد الاستلام من المتاجر.',
+                        'لا تتوفر إحداثيات موقع العميل.',
                         style: TextStyle(fontSize: 11),
                       ),
                   ],
@@ -8556,3 +8953,60 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
     );
   }
 }
+
+
+/// خلية رأس للجدول (مثل thead في MyOrder.vue).
+class _TableHeaderCell extends StatelessWidget {
+  const _TableHeaderCell(this.text, {this.center = false});
+  final String text;
+  final bool center;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      child: Text(
+        text,
+        textAlign: center ? TextAlign.center : TextAlign.start,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: AppColors.greyText,
+        ),
+      ),
+    );
+  }
+}
+
+/// خلية بيانات للجدول (مثل tbody/tfoot في MyOrder.vue).
+class _TableCell extends StatelessWidget {
+  const _TableCell(
+    this.text, {
+    this.center = false,
+    this.bold = false,
+    this.muted = false,
+    this.small = false,
+  });
+  final String text;
+  final bool center;
+  final bool bold;
+  final bool muted;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      child: Text(
+        text,
+        textAlign: center ? TextAlign.center : TextAlign.start,
+        style: TextStyle(
+          fontSize: small ? 10 : 12,
+          fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+          color: muted ? AppColors.greyText : null,
+        ),
+      ),
+    );
+  }
+}
+

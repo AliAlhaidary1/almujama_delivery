@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/app_controller.dart';
 
 /// شاشة بداية واحدة فقط — خلفية كحلية سادة (نفس لون الـ Native)
-/// أنيميشن بسيط وسريع: خطوط سرعة + ومضة برق + ظهور اسم سريع MART.
+/// أنيميشن بسيط وسريع: خطوط سرعة + ومضة برق + ظهور اسم سريع مارت - توصيل.
 class BrandedSplash extends StatefulWidget {
   const BrandedSplash({super.key});
 
@@ -28,7 +28,7 @@ class _BrandedSplashState extends State<BrandedSplash>
     super.initState();
     _c = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 700),
     );
 
     _lines = Tween<double>(begin: 0.0, end: 1.0).animate(
