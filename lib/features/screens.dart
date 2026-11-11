@@ -6537,11 +6537,26 @@ class _WalletScreenState extends State<WalletScreen> {
   bool showDetails = false;
   bool loadingDetails = false;
   List<Map<String, dynamic>> details = [];
+  int pendingHandovers = 0;
 
   @override
   void initState() {
     super.initState();
+    _checkPendingHandovers();
     load();
+  }
+
+  Future<void> _checkPendingHandovers() async {
+    try {
+      final store = HandoverIntentStore(await SharedPreferences.getInstance());
+      final intents = await store.listPending(
+        server: app.apiUrl,
+        courierId: '${app.boyId}',
+      );
+      if (mounted) setState(() => pendingHandovers = intents.length);
+    } catch (_) {
+      // Non-fatal: wallet still works; banner just stays hidden.
+    }
   }
 
   @override
@@ -6767,6 +6782,45 @@ class _WalletScreenState extends State<WalletScreen> {
                   TextButton(
                     onPressed: loading ? null : load,
                     child: const Text('إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
+          if (pendingHandovers > 0)
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.amber, width: 1.2),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.pending_actions_outlined,
+                    size: 18,
+                    color: Colors.amber,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      pendingHandovers > 1
+                          ? 'لديك $pendingHandovers إقرارات تسليم معلقة لم يؤكدها الخادم'
+                          : 'لديك إقرار تسليم معلق لم يؤكده الخادم',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            await _checkPendingHandovers();
+                          },
+                    child: const Text('تحقق'),
                   ),
                 ],
               ),

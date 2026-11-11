@@ -68,4 +68,15 @@ class HandoverIntentStore {
       throw StateError('Could not acknowledge handover intent');
     }
   }
+
+  /// Pending (unacknowledged) handover requests for this courier on this
+  /// server, e.g. after the app was terminated before the server responded.
+  /// Read-only; used by the wallet screen to surface and retry them.
+  Future<List<Map<String, dynamic>>> listPending({
+    required String server,
+    required String courierId,
+  }) async {
+    if (courierId.isEmpty || courierId == 'null') return [];
+    return _read(_storageKey(server, courierId));
+  }
 }

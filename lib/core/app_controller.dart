@@ -185,6 +185,9 @@ class AppController extends ChangeNotifier {
       } catch (_) {}
     }
     stopOrderPolling();
+    // Reset duty state: the next account on this device must not inherit it.
+    isOnline = false;
+    await _prefs.setBool('is_online', false);
     token = null;
     user = null;
     dashboard = {};
