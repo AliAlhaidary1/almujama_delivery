@@ -52,6 +52,16 @@ String maskMobile(String? value) {
   return '$first$center$last';
 }
 
+/// Masks any run of 7+ digits inside a free-text blob (e.g. an
+/// `address_snapshot.formatted` string, which embeds the customer phone by
+/// construction) while leaving short numbers like a 5-digit pincode intact.
+/// Every masked run uses the same first-2/last-3 style as [maskMobile].
+String maskAddress(String? value) {
+  final v = (value ?? '').trim();
+  if (v.isEmpty) return '';
+  return v.replaceAllMapped(RegExp(r'\d{7,}'), (m) => maskMobile(m[0]));
+}
+
 String formatDate(dynamic value) {
   final text = '$value'.trim();
   if (text.isEmpty || text == 'null') return '-';

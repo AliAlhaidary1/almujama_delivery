@@ -8454,7 +8454,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                           ),
                       ],
                     ),
-                    Text('عنوان العميل: ${J.str(customerObj['address'], '-')}'),
+                    Text('عنوان العميل: ${maskAddress(J.str(customerObj['address'], '-'))}'),
                     if (J.str(customerObj['delivery_time']).isNotEmpty)
                       Text('وقت التوصيل: ${customerObj['delivery_time']}'),
                     if (J.str(customerObj['order_note']).isNotEmpty)
@@ -8483,7 +8483,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                         onPressed: () => _openMapFor(
                           customerObj['latitude'],
                           customerObj['longitude'],
-                          J.str(customerObj['address']),
+                          maskAddress(J.str(customerObj['address'])),
                         ),
                         icon: const Icon(Icons.map_outlined, size: 18),
                         label: const Text('الاتجاهات إلى العميل'),
@@ -8992,7 +8992,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                       style: const TextStyle(fontSize: 12),
                     ),
                     Text(
-                      J.str(customerObj['address'], '-'),
+                      maskAddress(J.str(customerObj['address'], '-')),
                       style: const TextStyle(fontSize: 12),
                     ),
                     const SizedBox(height: 8),
@@ -9003,7 +9003,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
                         onPressed: () => _openMapFor(
                           customerObj['latitude'],
                           customerObj['longitude'],
-                          J.str(customerObj['address']),
+                          maskAddress(J.str(customerObj['address'])),
                         ),
                         icon: const Icon(Icons.map_outlined),
                         label: const Text('افتح موقع العميل على خرائط جوجل'),
