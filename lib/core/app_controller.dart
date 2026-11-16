@@ -342,8 +342,8 @@ class AppController extends ChangeNotifier {
 
   /// Platform open/closed from admin store settings (informational for couriers).
   bool get platformOpen {
-    String o = '${settings['platform_opening_time'] ?? ''}';
-    String c = '${settings['platform_closing_time'] ?? ''}';
+    String o = '${settings['platform_opening_time'] ?? ''}'.trim();
+    String c = '${settings['platform_closing_time'] ?? ''}'.trim();
     if (o.isEmpty && c.isEmpty) return true;
     if (o.isEmpty || c.isEmpty) return true;
     if (o == c) return false;
