@@ -28,12 +28,13 @@ class Bootstrap extends StatefulWidget {
   State<Bootstrap> createState() => _BootstrapState();
 }
 
-class _BootstrapState extends State<Bootstrap> {
+class _BootstrapState extends State<Bootstrap> with WidgetsBindingObserver {
   GoRouter? router;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // مدة الأنيميشن المبسط (700ms) — سريعة بدون انتظار زائد
     final splashMin = Future<void>.delayed(const Duration(milliseconds: 700));
     Future.wait([
@@ -56,6 +57,31 @@ class _BootstrapState extends State<Bootstrap> {
         }
       });
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    app.pauseOrderPolling();
+    super.dispose();
+  }
+
+  // Polling is duty-relevant only while the courier can see it: pause the
+  // timer in the background (no pointless wakeups/requests), resume on
+  // foreground. Finishing an active mission continues to be driven by FCM.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        app.resumeOrderPolling();
+        break;
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        app.pauseOrderPolling();
+        break;
+    }
   }
 
   @override

@@ -13,6 +13,7 @@ import 'panel_api.dart';
 import 'push_service.dart';
 import 'models/assignment.dart';
 import 'token_vault.dart';
+import 'poll_backoff.dart';
 
 class AppController extends ChangeNotifier {
   late SharedPreferences _prefs;
@@ -36,6 +37,9 @@ class AppController extends ChangeNotifier {
   final Set<String> _seenOrderIds = {};
   final Set<String> _seenAssignmentIds = {};
   Timer? _pollTimer;
+  final PollBackoff _pollBackoff = PollBackoff();
+  bool _pollInFlight = false;
+  bool _pollingPaused = false;
   BrandConfig brand = BrandConfig.defaults;
 
   bool get isLoggedIn => token != null && token!.isNotEmpty;
@@ -185,6 +189,8 @@ class AppController extends ChangeNotifier {
       } catch (_) {}
     }
     stopOrderPolling();
+    _pollBackoff.reset();
+    _pollInFlight = false;
     // Reset duty state: the next account on this device must not inherit it.
     isOnline = false;
     await _prefs.setBool('is_online', false);
@@ -236,21 +242,54 @@ class AppController extends ChangeNotifier {
   void dismissIncomingAssignment() => dismissIncomingOrder();
 
   void startOrderPolling() {
-    stopOrderPolling();
+    stopOrderPolling(clearPause: false);
+    if (_pollingPaused) return;
     if (!isOnline || !isLoggedIn) return;
-    _pollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      _checkForNewOrders();
-    });
+    _scheduleNextPoll();
     _checkForNewOrders();
   }
 
-  void stopOrderPolling() {
+  void stopOrderPolling({bool clearPause = true}) {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    if (clearPause) _pollingPaused = false;
+  }
+
+  /// Lifecycle: pause polling while the app is backgrounded. The online flag
+  /// persists; polling resumes with [resumeOrderPolling] on foreground.
+  void pauseOrderPolling() {
+    if (_pollingPaused) return;
+    _pollingPaused = true;
     _pollTimer?.cancel();
     _pollTimer = null;
   }
 
-  Future<void> _checkForNewOrders() async {
+  /// Lifecycle: resume polling after [pauseOrderPolling], if duty + session
+  /// are still valid. No-op otherwise.
+  void resumeOrderPolling() {
+    if (!_pollingPaused) return;
+    _pollingPaused = false;
     if (!isOnline || !isLoggedIn) return;
+    _scheduleNextPoll();
+    _checkForNewOrders();
+  }
+
+  void _scheduleNextPoll() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer(_pollBackoff.currentInterval, _onPollTimer);
+  }
+
+  Future<void> _onPollTimer() async {
+    await _checkForNewOrders();
+    // Reschedule only if still online + resumed; backoff picks the interval.
+    if (!_pollingPaused && isOnline && isLoggedIn) _scheduleNextPoll();
+  }
+
+  Future<bool> _checkForNewOrders() async {
+    if (!isOnline || !isLoggedIn) return false;
+    // Concurrency guard: a slow/hanging request must not stack ticks.
+    if (_pollInFlight) return false;
+    _pollInFlight = true;
     try {
       // Modern: polling assignments with status == assigned (DispatchService)
       final result = await api.assignments(page: 1);
@@ -269,6 +308,7 @@ class AppController extends ChangeNotifier {
         final st = J.str(m['status']).toLowerCase();
         return st == 'assigned';
       }).toList();
+      _pollBackoff.recordSuccess();
       // fallback legacy if modern empty
       if (assigned.isEmpty) {
         // try legacy orders as fallback
@@ -283,11 +323,11 @@ class AppController extends ChangeNotifier {
               incomingOrder = order;
               incomingAssignment = null;
               notifyListeners();
-              return;
+              return true;
             }
           }
         } catch (_) {}
-        return;
+        return true;
       }
       for (final a in assigned) {
         final id = '${a['id']}';
@@ -295,12 +335,18 @@ class AppController extends ChangeNotifier {
           incomingAssignment = a;
           incomingOrder = a; // alias for legacy overlay
           notifyListeners();
-          return;
+          return true;
         }
       }
       // also refresh workload for badge
       await refreshWorkload();
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      _pollBackoff.recordFailure();
+      return false;
+    } finally {
+      _pollInFlight = false;
+    }
   }
 
   Future<void> refreshWorkload() async {
