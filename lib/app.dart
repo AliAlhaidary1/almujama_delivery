@@ -21,7 +21,7 @@ GoRouter buildRouter() {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: '/order/:id',
         builder: (_, s) => CollectionOrderScreen(id: s.pathParameters['id']!),
@@ -35,41 +35,41 @@ GoRouter buildRouter() {
         path: '/assignment/:id',
         builder: (_, s) => OrderDetailsScreen(id: s.pathParameters['id']!),
       ),
-      GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/delivery/:id',
         builder: (_, s) => LiveDeliveryScreen(id: s.pathParameters['id']!),
       ),
-      GoRoute(path: '/cash', builder: (_, __) => const CashScreen()),
-      GoRoute(path: '/claim', builder: (_, __) => const ClaimOrdersScreen()),
-      GoRoute(path: '/funds', builder: (_, __) => const FundsScreen()),
+      GoRoute(path: '/cash', builder: (_, _) => const CashScreen()),
+      GoRoute(path: '/claim', builder: (_, _) => const ClaimOrdersScreen()),
+      GoRoute(path: '/funds', builder: (_, _) => const FundsScreen()),
       GoRoute(
         path: '/withdrawals',
-        builder: (_, __) => const WithdrawalsScreen(),
+        builder: (_, _) => const WithdrawalsScreen(),
       ),
-      GoRoute(path: '/reports', builder: (_, __) => const ReportsScreen()),
-      GoRoute(path: '/mail', builder: (_, __) => const MailSettingsScreen()),
+      GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
+      GoRoute(path: '/mail', builder: (_, _) => const MailSettingsScreen()),
       GoRoute(
         path: '/notifications',
-        builder: (_, __) => const NotificationsScreen(),
+        builder: (_, _) => const NotificationsScreen(),
       ),
-      GoRoute(path: '/profile', redirect: (_, __) => '/account'),
-      GoRoute(path: '/privacy', builder: (_, __) => const PrivacyScreen()),
+      GoRoute(path: '/profile', redirect: (_, _) => '/account'),
+      GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
       ShellRoute(
         builder: (context, state, child) =>
             DeliveryShell(location: state.uri.path, child: child),
         routes: [
-          GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-          GoRoute(path: '/orders', builder: (_, __) => const VueOrdersScreen()),
+          GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
+          GoRoute(path: '/orders', builder: (_, _) => const VueOrdersScreen()),
           // مهام أخدمني — تُعرض داخل القالب الرئيسي (الرأس + شريط navigation السفلي)
           // ताकि لا تظهر شاشة سوداء عند opening من صفحة طلباتي.
-          GoRoute(path: '/akhdimni', builder: (_, __) => const AkhOrdersScreen()),
+          GoRoute(path: '/akhdimni', builder: (_, _) => const AkhOrdersScreen()),
           GoRoute(
             path: '/akhdimni/:id',
             builder: (_, s) => AkhOrderDetailScreen(id: s.pathParameters['id']!),
           ),
-          GoRoute(path: '/account', builder: (_, __) => const AccountScreen()),
-          GoRoute(path: '/wallet', builder: (_, __) => const WalletScreen()),
+          GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
+          GoRoute(path: '/wallet', builder: (_, _) => const WalletScreen()),
         ],
       ),
     ],
@@ -83,8 +83,9 @@ class DeliveryShell extends StatelessWidget {
 
   int get index {
     // مطابقة TheContainerDeliveryBoy.vue: الرئيسية / طلباتي / محفظتي / حسابي
-    if (location.startsWith('/orders') || location.startsWith('/akhdimni'))
+    if (location.startsWith('/orders') || location.startsWith('/akhdimni')) {
       return 1;
+    }
     if (location.startsWith('/wallet')) return 2;
     if (location.startsWith('/account')) return 3;
     return 0;
@@ -104,12 +105,12 @@ class DeliveryShell extends StatelessWidget {
           ? Image.network(
               url,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => fallback,
+              errorBuilder: (_, _, _) => fallback,
             )
           : Image.asset(
               'assets/brand/logo.webp',
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => fallback,
+              errorBuilder: (_, _, _) => fallback,
             ),
     );
   }

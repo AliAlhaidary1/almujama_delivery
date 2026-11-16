@@ -1446,8 +1446,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
     } else if (type == 1) {
       // جارية: not delivered/cancelled/failed (Workload definition)
       filtered = base.where((m) {
-        if (m['_legacy'] == true)
+        if (m['_legacy'] == true) {
           return true; // legacy already filtered by type=1
+        }
         final st = J.str(m['status']).toLowerCase();
         return st != 'delivered' && st != 'cancelled' && st != 'failed';
       }).toList();
@@ -1727,7 +1728,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: display.length,
-              separatorBuilder: (_, __) => SizedBox(height: 10),
+              separatorBuilder: (_, _) => SizedBox(height: 10),
               itemBuilder: (_, i) {
                 final raw = display[i];
                 final isLegacy = raw['_legacy'] == true;
@@ -1741,7 +1742,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     : AssignmentHelper.addressOf(raw);
                 final total = isLegacy
                     ? J.str(raw['final_total'])
-                    : '${AssignmentHelper.finalTotalOf(raw).toStringAsFixed(2)}';
+                    : AssignmentHelper.finalTotalOf(raw).toStringAsFixed(2);
                 final statusLabel = isLegacy
                     ? statusStr
                     : AssignmentStatus.fromString(statusStr)?.labelAr ??
@@ -1980,6 +1981,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     if (ok != true || !context.mounted) return;
     final val = double.tryParse(text);
     if (val == null || val <= 0) {
+      if (!mounted) return;
       if (context.mounted) toast(context, 'المبلغ غير صحيح');
       return;
     }
@@ -1991,7 +1993,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     );
     if (!mounted) return;
     setState(() => updating = false);
-    if (!context.mounted) return;
+    if (!mounted) return;
     toast(context, res.ok ? 'تم تسجيل الدفع للمتجر' : res.message);
     if (res.ok) _load();
   }
@@ -2052,6 +2054,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     if (ok != true || isGone) return;
     final val = double.tryParse(text);
     if (val != null && val < 0) {
+      if (!mounted) return;
       if (context.mounted) toast(context, 'المبلغ غير صحيح');
       return;
     }
@@ -2175,7 +2178,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     }
     if (!mounted) return;
     setState(() => updating = false);
-    if (!context.mounted) return;
+    if (!mounted) return;
     toast(context, result.ok ? 'تم التحديث' : result.message);
     if (result.ok) _load();
   }
@@ -2990,7 +2993,7 @@ class _LiveDeliveryScreenState extends State<LiveDeliveryScreen> {
         : AssignmentHelper.addressOf(a);
     final earnings = isLegacy
         ? J.str(a['delivery_charge'] ?? a['final_total'] ?? '—')
-        : '${AssignmentHelper.codToCollect(a).toStringAsFixed(2)}';
+        : AssignmentHelper.codToCollect(a).toStringAsFixed(2);
     final distance = J.str(a['distance'] ?? a['delivery_distance'] ?? '—');
 
     return Scaffold(
@@ -3097,8 +3100,10 @@ class _CashScreenState extends State<CashScreen> {
     );
     if (file == null || !mounted) return;
     try {
+      if (!mounted) return;
       final bytes = await file.readAsBytes();
       if (bytes.length > 5 * 1024 * 1024) {
+        if (!mounted) return;
         toast(context, 'حجم الصورة يتجاوز 5MB');
         return;
       }
@@ -3124,6 +3129,7 @@ class _CashScreenState extends State<CashScreen> {
         payReceiptName = file.path.split('/').last;
       });
     } catch (_) {
+    if (!mounted) return;
       toast(context, 'تعذر قراءة الصورة');
     }
   }
@@ -3665,7 +3671,7 @@ class _FundsScreenState extends State<FundsScreen> {
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
                 final item = items[i];
                 // Backend FundTransfer: delivery_boy_id/amount/type(debit/credit)/message/created_at
@@ -3783,6 +3789,7 @@ class _WithdrawalsScreenState extends State<WithdrawalsScreen> {
   }
 
   Future<void> _add() async {
+    if (!mounted) return;
     final amount = TextEditingController();
     final message = TextEditingController();
     final ok = await showDialog<bool>(
@@ -3829,11 +3836,13 @@ class _WithdrawalsScreenState extends State<WithdrawalsScreen> {
     final value = double.tryParse(amountText);
     // طبق الأصل Edit.vue: validateAmount >=0.01 + checkAmount <= balance
     if (value == null || value < 0.01) {
+      if (!mounted) return;
       toast(context, 'المبلغ يجب أن يكون 0.01 على الأقل');
       return;
     }
     final bal = double.tryParse(balance) ?? double.infinity;
     if (value > bal) {
+      if (!mounted) return;
       toast(context, 'المبلغ المطلوب يجب ألا يتجاوز الرصيد المتاح ($balance)');
       return;
     }
@@ -3841,7 +3850,7 @@ class _WithdrawalsScreenState extends State<WithdrawalsScreen> {
       amount: amountText,
       message: messageText,
     );
-    if (!context.mounted) return;
+    if (!mounted) return;
     toast(context, result.ok ? 'تم إرسال الطلب' : result.message);
     if (result.ok) _load();
   }
@@ -4080,7 +4089,7 @@ class _WithdrawalsScreenState extends State<WithdrawalsScreen> {
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
                 itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (_, i) {
                   final item = items[i];
                   final st = J.i(item['status']);
@@ -4616,8 +4625,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 source: ImageSource.gallery,
                 requestFullMetadata: false,
               );
-              if (file != null && mounted)
+              if (file != null && mounted) {
                 setState(() => licensePath = file.path);
+              }
             },
             icon: Icon(Icons.badge_outlined),
             label: Text(
@@ -4676,17 +4686,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       if (password.text.isNotEmpty)
                         'confirm_password': confirm.text,
                     };
-                    if (licensePath != null)
+                    if (licensePath != null) {
                       map['driving_license'] = await MultipartFile.fromFile(
                         licensePath!,
                         filename: 'license.jpg',
                       );
-                    if (idPath != null)
+                    }
+                    if (idPath != null) {
                       map['national_identity_card'] =
                           await MultipartFile.fromFile(
                             idPath!,
                             filename: 'id.jpg',
                           );
+                    }
                     final result = await app.api.updateProfile(
                       FormData.fromMap(map),
                     );
@@ -4951,7 +4963,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         child: ListView.separated(
           padding: const EdgeInsets.all(12),
           itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
             final n = items[i];
             final isUnread = _isUnread(n);
@@ -5794,11 +5806,13 @@ class _ClaimOrdersScreenState extends State<ClaimOrdersScreen> {
       final isAkh =
           J.str(g['source']) == 'akhdimni' || rawId.startsWith('akhdimni_');
       if (isAkh) {
+        if (!mounted) return;
         final akhId = J.str(g['akhdimni_order_id']).isNotEmpty
             ? J.str(g['akhdimni_order_id'])
             : rawId.replaceFirst('akhdimni_', '');
         await context.push('/akhdimni/$akhId');
       } else {
+      if (!mounted) return;
         await context.push('/order/${res.dataMap['id'] ?? id}');
       }
       if (!mounted) return;
@@ -5851,7 +5865,7 @@ class _ClaimOrdersScreenState extends State<ClaimOrdersScreen> {
             child: ListView.separated(
               padding: const EdgeInsets.all(12),
               itemCount: items.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
                 if (i == 0) {
                   // شريط التشخيص من السيرفر + حالة القدرة الاستيعابية
@@ -6605,8 +6619,10 @@ class _WalletScreenState extends State<WalletScreen> {
     );
     if (file == null || !mounted) return;
     try {
+      if (!mounted) return;
       final bytes = await file.readAsBytes();
       if (bytes.length > 5 * 1024 * 1024) {
+        if (!mounted) return;
         toast(context, 'حجم الصورة يتجاوز 5MB');
         return;
       }
@@ -6630,6 +6646,7 @@ class _WalletScreenState extends State<WalletScreen> {
       }
       setState(() => handoverReceipt = 'data:image/$ext;base64,$out');
     } catch (_) {
+    if (!mounted) return;
       toast(context, 'تعذر قراءة الصورة');
     }
   }
@@ -7527,7 +7544,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
           : assignment['order_public_id'],
     );
     if (v.isEmpty || v == 'null') return '#${assignment['id'] ?? widget.id}';
-    return '$v';
+    return v;
   }
 
   String get status => J.str(assignment['status']);
@@ -8099,6 +8116,7 @@ class _CollectionOrderScreenState extends State<CollectionOrderScreen> {
     setState(() => bulkBusy = false);
     await load();
     if (failed.isNotEmpty) {
+      if (!mounted) return;
       toast(context, 'تعذر تسجيل: ${failed.join(' ؛ ')}');
     } else {
       goStatus('picked_up', 'تأكيد الاستلام من المتجر');

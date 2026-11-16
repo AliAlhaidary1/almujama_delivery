@@ -157,7 +157,7 @@ class AssignmentHelper {
 
   static bool isCheckoutGroupAssignment(Map<String, dynamic> m) {
     final cg = m['checkout_group_id'];
-    return cg != null && '${cg}'.isNotEmpty && '${cg}' != '0';
+    return cg != null && '$cg'.isNotEmpty && '$cg' != '0';
   }
 
   static double codToCollect(Map<String, dynamic> m) {

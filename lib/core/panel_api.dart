@@ -172,7 +172,7 @@ class PanelApi {
       'status': status,
       if (failureReason != null && failureReason.trim().isNotEmpty)
         'failure_reason': failureReason.trim(),
-      if (codCollected != null) 'cod_collected': codCollected,
+      'cod_collected': ?codCollected,
     });
   }
 
@@ -216,7 +216,7 @@ class PanelApi {
       'limit': limit,
       'offset': offset,
       if (statusId != null && statusId > 0) 'status': statusId,
-      if (type != null) 'type': type,
+      'type': ?type,
       if (startDate != null && startDate.isNotEmpty) 'startDate': startDate,
       if (endDate != null && endDate.isNotEmpty) 'endDate': endDate,
       if (startDeliveryDate != null && startDeliveryDate.isNotEmpty)
@@ -252,7 +252,7 @@ class PanelApi {
     return post('delivery_boy/update_status', {
       'order_id': orderId,
       'status_id': statusId,
-      if (deliveryBoyId != null) 'delivery_boy_id': deliveryBoyId,
+      'delivery_boy_id': ?deliveryBoyId,
     });
   }
 
@@ -304,7 +304,7 @@ class PanelApi {
         'name': name,
         'quantity': quantity,
         'unit_price': unitPrice,
-        if (sellerId != null) 'seller_id': sellerId,
+        'seller_id': ?sellerId,
         if (storeName != null && storeName.trim().isNotEmpty)
           'store_name': storeName.trim(),
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
@@ -316,7 +316,7 @@ class PanelApi {
         'name': name,
         'quantity': quantity,
         'unit_price': unitPrice,
-        if (sellerId != null) 'seller_id': sellerId,
+        'seller_id': ?sellerId,
         if (storeName != null && storeName.trim().isNotEmpty)
           'store_name': storeName.trim(),
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
@@ -339,23 +339,23 @@ class PanelApi {
   }) {
     if (image == null) {
       return post('delivery_boy/akhdimni/orders/$id/items/$itemId', {
-        if (name != null) 'name': name,
-        if (quantity != null) 'quantity': quantity,
-        if (unitPrice != null) 'unit_price': unitPrice,
-        if (sellerId != null) 'seller_id': sellerId,
-        if (storeName != null) 'store_name': storeName,
-        if (notes != null) 'notes': notes,
+        'name': ?name,
+        'quantity': ?quantity,
+        'unit_price': ?unitPrice,
+        'seller_id': ?sellerId,
+        'store_name': ?storeName,
+        'notes': ?notes,
       });
     }
     return postForm(
       'delivery_boy/akhdimni/orders/$id/items/$itemId',
       FormData.fromMap({
-        if (name != null) 'name': name,
-        if (quantity != null) 'quantity': quantity,
-        if (unitPrice != null) 'unit_price': unitPrice,
-        if (sellerId != null) 'seller_id': sellerId,
-        if (storeName != null) 'store_name': storeName,
-        if (notes != null) 'notes': notes,
+        'name': ?name,
+        'quantity': ?quantity,
+        'unit_price': ?unitPrice,
+        'seller_id': ?sellerId,
+        'store_name': ?storeName,
+        'notes': ?notes,
         'image': image,
       }),
     );
@@ -524,8 +524,8 @@ class PanelApi {
     String? type,
   }) {
     return get('delivery_boy/withdrawal_requests/get', {
-      if (limit != null) 'limit': limit,
-      if (offset != null) 'offset': offset,
+      'limit': ?limit,
+      'offset': ?offset,
       if (search != null && search.isNotEmpty) 'search': search,
       if (status != null && status.isNotEmpty) 'status': status,
       if (type != null && type.isNotEmpty) 'type': type,
@@ -632,7 +632,7 @@ class PanelApi {
   // إشعارات اللوحة: GET get_top_notifications (عام auth) — {unread, notifications}
   Future<ApiResult> topNotifications() => get('get_top_notifications');
   Future<ApiResult> markNotificationRead({dynamic id, bool all = false}) =>
-      get('notification_read', {if (id != null) 'id': id, if (all) 'all': 1});
+      get('notification_read', {'id': ?id, if (all) 'all': 1});
   // تقييمات الموصل (واجهة الزبون — تعرض متوسط تقييمك): GET /customer/delivery_boy_rating
   // ملاحظة: تتطلب توكن زبون غالباً؛ نعرضها إن نجحت وإلا نعتمد بيانات البروفايل
   Future<ApiResult> myRatings({int limit = 10, int offset = 0}) =>

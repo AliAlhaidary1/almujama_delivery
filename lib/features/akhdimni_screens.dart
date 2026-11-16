@@ -573,7 +573,7 @@ class _AkhOrderDetailScreenState extends State<AkhOrderDetailScreen> {
           : J.d(existing['unit_price']).toStringAsFixed(2),
     );
     final qtyCtrl = TextEditingController(
-      text: '${J.d(existing?['quantity'], 1).toStringAsFixed(1)}',
+      text: J.d(existing?['quantity'], 1).toStringAsFixed(1),
     );
     final storeCtrl = TextEditingController(
       text: J.str(

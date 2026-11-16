@@ -20,8 +20,9 @@ class AppConfig {
   static String fileUrl(String apiUrl, dynamic path) {
     final value = '$path';
     if (value.isEmpty || value == 'null') return '';
-    if (value.startsWith('http://') || value.startsWith('https://'))
+    if (value.startsWith('http://') || value.startsWith('https://')) {
       return value;
+    }
     final root = apiUrl.endsWith('/')
         ? apiUrl.substring(0, apiUrl.length - 1)
         : apiUrl;

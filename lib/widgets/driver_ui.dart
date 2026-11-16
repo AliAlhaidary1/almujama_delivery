@@ -988,7 +988,7 @@ Widget _buildPhoto(String path) {
       height: 160,
       width: double.infinity,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => _photoPlaceholder(),
+      errorBuilder: (_, _, _) => _photoPlaceholder(),
     );
   }
   return Image.file(
@@ -996,7 +996,7 @@ Widget _buildPhoto(String path) {
     height: 160,
     width: double.infinity,
     fit: BoxFit.cover,
-    errorBuilder: (_, __, ___) => _photoPlaceholder(),
+    errorBuilder: (_, _, _) => _photoPlaceholder(),
   );
 }
 

@@ -162,7 +162,7 @@ class ParagraphSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
       itemCount: lines,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, i) => BrandedSkeleton(
         brand: brand,
         width: i % 3 == 2 ? 220 : double.infinity,
@@ -185,8 +185,8 @@ class BrandedSkeletonList extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
       itemCount: count,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, __) => _OrderCardSkeleton(brand: brand),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, _) => _OrderCardSkeleton(brand: brand),
     );
   }
 }
@@ -286,7 +286,7 @@ class _AppLoaderState extends State<AppLoader>
               child: Image.asset(
                 'assets/brand/logo.webp',
                 height: widget.compact ? 40 : 56,
-                errorBuilder: (_, __, ___) => Icon(
+                errorBuilder: (_, _, _) => Icon(
                   Icons.delivery_dining,
                   size: widget.compact ? 36 : 52,
                   color: AppColors.orange,
@@ -467,8 +467,8 @@ class TileSkeletonList extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
       itemCount: count,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, __) => _TileSkeleton(brand: brand, tall: tall),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (_, _) => _TileSkeleton(brand: brand, tall: tall),
     );
   }
 }
