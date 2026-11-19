@@ -40,16 +40,6 @@ class AuthNavyHeader extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         child: Stack(
           children: [
-            // علامة برق ضخمة شفافة في الزاوية للعمق.
-            const Positioned(
-              left: -18,
-              bottom: -28,
-              child: Icon(
-                Icons.bolt_rounded,
-                size: 130,
-                color: Color(0x0DFFFFFF),
-              ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
               child: Column(
@@ -60,67 +50,13 @@ class AuthNavyHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text(
-                              'Sarea Mart',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 3.2,
-                                color: Color(0x99FFFFFF),
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  const TextSpan(
-                                    text: 'سريع ',
-                                    style: TextStyle(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.1,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: 'مارت',
-                                    style: TextStyle(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.1,
-                                      color: AppColors.orange,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      // علامة البرق بدل الشعار الصوري.
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: AppColors.orange,
-                          borderRadius: BorderRadius.circular(19),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.orange.withValues(alpha: 0.35),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.bolt_rounded,
-                          size: 32,
-                          color: Colors.white,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Image.asset(
+                            'assets/brand/al-majma-logo-white.png',
+                            height: 64,
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ),
                     ],
@@ -4739,13 +4675,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   bool loading = true;
 
   static const _privacyFallback =
-      'تنطبق سياسة الخصوصية هذه على تطبيق سريع مارت - مندوب التوصيل في اليمن. نجمع بيانات الحساب اللازمة للعمل: الاسم، رقم الجوال، البريد إن وُجد، العنوان والمدينة، الطلبات المسندة، التحصيل النقدي، التحويلات وطلبات السحب.\n\n'
+      'تنطبق سياسة الخصوصية هذه على تطبيق المجمع - مندوب التوصيل في اليمن. نجمع بيانات الحساب اللازمة للعمل: الاسم، رقم الجوال، البريد إن وُجد، العنوان والمدينة، الطلبات المسندة، التحصيل النقدي، التحويلات وطلبات السحب.\n\n'
       'الصور: يمكنك اختيار صورة رخصة القيادة أو الهوية من المعرض لتحديث ملفك. لا نصل إلى المعرض إلا عند اختيارك ذلك.\n\n'
       'لا نبيع بياناتك لمعلنين. قد تظهر بيانات لازمة لتنفيذ التوصيل داخل المنصة. يمكنك حذف الحساب من: حسابي ثم حذف الحساب.\n\n'
       'الخدمة مخصصة لمن يبلغ 18 عاماً فأكثر لأن التوصيل عمل ميداني. آخر تحديث: 15 أغسطس 2026.';
 
   static const _termsFallback =
-      'باستخدام تطبيق سريع مارت - مندوب التوصيل فإنك توافق على هذه الشروط. الحساب يُنشأ من الإدارة فقط.\n\n'
+      'باستخدام تطبيق المجمع - مندوب التوصيل فإنك توافق على هذه الشروط. الحساب يُنشأ من الإدارة فقط.\n\n'
       'أنت مسؤول عن التعامل مع الطلبات المسندة، تحديث الحالة بدقة، وتسليم التحصيل النقدي حسب تعليمات الإدارة.\n\n'
       'يُمنع إساءة استخدام بيانات العملاء أو مشاركة تفاصيل الطلب خارج العمل. يحق للإدارة إيقاف الحساب عند المخالفة.\n\n'
       'يمكنك حذف حسابك من داخل التطبيق: حسابي ثم حذف الحساب. آخر تحديث: 15 أغسطس 2026.';

@@ -99,16 +99,17 @@ class DeliveryShell extends StatelessWidget {
       size: 24,
     );
     return SizedBox(
-      width: 30,
       height: 30,
       child: url != null && url.trim().isNotEmpty
           ? Image.network(
               url,
+              height: 30,
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => fallback,
             )
           : Image.asset(
-              'assets/brand/logo.webp',
+              'assets/brand/al-majma-logo-white.png',
+              height: 30,
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => fallback,
             ),

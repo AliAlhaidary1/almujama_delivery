@@ -1,5 +1,5 @@
 name: sareemart_delivery
-description: تطبيق سريع مارت - توصيل.
+description: المجمع — تطبيق التوصيل.
 publish_to: "none"
 version: 1.0.3+3
 
@@ -36,6 +36,7 @@ flutter:
 flutter_launcher_icons:
   android: ic_launcher
   ios: false
-  image_path: assets/brand/sareemart-launcher.png
-  adaptive_icon_background: '#FFFFFF'
-  adaptive_icon_foreground: assets/brand/sareemart-launcher.png
+  image_path: assets/brand/al-majma-launcher.png
+  adaptive_icon_background: '#FF6B00'
+  adaptive_icon_foreground: assets/brand/al-majma-adaptive-fg.png
+  adaptive_icon_monochrome: assets/brand/al-majma-monochrome.png

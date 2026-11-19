@@ -284,7 +284,7 @@ class _AppLoaderState extends State<AppLoader>
                 );
               },
               child: Image.asset(
-                'assets/brand/logo.webp',
+                'assets/brand/al-majma-logo.png',
                 height: widget.compact ? 40 : 56,
                 errorBuilder: (_, _, _) => Icon(
                   Icons.delivery_dining,
