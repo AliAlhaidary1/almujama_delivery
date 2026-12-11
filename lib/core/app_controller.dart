@@ -185,7 +185,7 @@ class AppController extends ChangeNotifier {
   Future<void> logout({bool revokeRemote = true}) async {
     if (revokeRemote && token != null) {
       try {
-        await api.logout();
+        await api.logout(fcmToken: await PushService.getStoredToken());
       } catch (_) {}
     }
     stopOrderPolling();

@@ -105,11 +105,44 @@ class PanelApi {
     return _guard(() => _dio.post(path, data: body ?? {}), path: path);
   }
 
+  /// Role-aware courier assistant request with a longer receive timeout.
+  Future<ApiResult> assistantAsk(
+    String question, {
+    List<Map<String, String>> history = const [],
+    String? conversationId,
+  }) {
+    return _guard(
+      () => _dio.post(
+        'assistant/ask',
+        data: {
+          'question': question,
+          if (history.isNotEmpty) 'history': history,
+          if (conversationId != null && conversationId.trim().isNotEmpty)
+            'conversation_id': conversationId.trim(),
+        },
+        options: Options(receiveTimeout: const Duration(seconds: 95)),
+      ),
+      path: 'assistant/ask',
+    );
+  }
+
+  Future<ApiResult> listAlerts({int limit = 20}) =>
+      get('assistant/alerts', {'limit': limit});
+
+  Future<ApiResult> updateAlert(int id, String status) =>
+      post('assistant/alerts/$id', {'status': status});
+
+  Future<ApiResult> listConversations({int limit = 20, int offset = 0}) =>
+      get('assistant/conversations', {'limit': limit, 'offset': offset});
+
   Future<ApiResult> postForm(String path, FormData data) {
     return _guard(() => _dio.post(path, data: data), path: path);
   }
 
-  Future<ApiResult> logout() => post('logout');
+  Future<ApiResult> logout({String? fcmToken}) => post('logout', {
+    if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
+    'firebase_project_id': 'almujama-9183f',
+  });
 
   Future<ApiResult> delete(String path, [Map<String, dynamic>? query]) {
     return _guard(() => _dio.delete(path, queryParameters: query), path: path);
@@ -123,6 +156,7 @@ class PanelApi {
       'password': password,
       'type': AppConfig.loginType,
       'platform': 'android',
+      'firebase_project_id': 'almujama-9183f',
       if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
     });
   }
@@ -132,13 +166,18 @@ class PanelApi {
   // تحديث توكن الدفع بعد تجدده أو عند الإقلاع.
   // المسار الأساسي delivery_boy/save_fcm_token يخزّن في UserToken{type:Delivery Boy}
   // (الذي يقرأ منه الباكند عند إشعار الإسناد) — والقديم احتياطي.
-  Future<ApiResult> saveFcmToken(String token) =>
-      post('save_fcm_token', {'token': token});
+  Future<ApiResult> saveFcmToken(String token) => post('save_fcm_token', {
+    'token': token,
+    'firebase_project_id': 'almujama-9183f',
+  });
 
-  Future<ApiResult> saveDeliveryFcmToken(String token) => post(
-    'delivery_boy/save_fcm_token',
-    {'token': token, 'fcm_token': token, 'platform': 'android'},
-  );
+  Future<ApiResult> saveDeliveryFcmToken(String token) =>
+      post('delivery_boy/save_fcm_token', {
+        'token': token,
+        'fcm_token': token,
+        'platform': 'android',
+        'firebase_project_id': 'almujama-9183f',
+      });
 
   // ========= Modern Assignment APIs - طبق الأصل من DeliveryBoyAssignmentApiController =========
   // Backend: listAssignments تدعم status/startDate/endDate/search/page (paginate 20)

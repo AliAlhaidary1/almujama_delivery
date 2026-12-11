@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/app_controller.dart';
+import 'features/assistant/assistant_screen.dart';
 import 'features/screens.dart';
 import 'features/akhdimni_screens.dart';
 import 'features/onboarding/app_tutorial.dart';
@@ -54,6 +55,7 @@ GoRouter buildRouter() {
         builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(path: '/profile', redirect: (_, _) => '/account'),
+      GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
       GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
       ShellRoute(
         builder: (context, state, child) =>
@@ -189,6 +191,11 @@ class DeliveryShell extends StatelessWidget {
                       ),
                     ),
                   ),
+                IconButton(
+                  tooltip: 'المساعد الذكي',
+                  icon: const Icon(Icons.smart_toy_outlined),
+                  onPressed: () => showAssistantSheet(context),
+                ),
                 IconButton(
                   key: index == 0 ? AppTutorialKeys.notifications : null,
                   tooltip: 'الإشعارات',
